@@ -223,15 +223,18 @@ plt_offset *plt_get_offsets(plt_ctx ctx, plt_lib lib, const char *name, size_t *
     if (!count)
         return mmk_malloc(1);
 
-    /* First offset is duplicated, so we ignore it by decrementing the count */
-    plt_offset *ot = mmk_malloc(sizeof (plt_offset) * (n - 1));
-
     static const char *gots[] = {
         "__la_symbol_ptr", "__nl_symbol_ptr", "__got", "__got"
     };
     static const char *segs[] = {
         SEG_DATA, SEG_DATA, SEG_DATA, SEG_DATA "_CONST"
     };
+
+    /* At most one offset is recorded per candidate GOT section below. Sizing
+     * this by (n - 1) assumed a duplicated first indirect symbol entry, which
+     * doesn't hold for modern (chained-fixup) arm64 images where n == 1:
+     * that allocated zero bytes and then overflowed the heap. */
+    plt_offset *ot = mmk_malloc(sizeof (plt_offset) * (sizeof (gots) / sizeof (char *)));
 
     size_t offidx = 0;
     for (size_t sidx = 0; sidx < sizeof (gots) / sizeof (char *); ++sidx) {
